@@ -54,6 +54,11 @@
         <li><a href="{{ v.path | relative_url }}#SS.{{ s.code }}.{{ n }}.1"{% if s.starred contains n %} class="starred"{% endif %}>{% if s.starred contains n %}❈{% endif %}{{ n }}</a></li>
         {%- endunless %}{% endfor %}
       </ol>
+      {%- comment %} The TEI source sits beside each HTML file, under the same name. {% endcomment %}
+      <p class="volume-xml">
+        <a href="{{ v.path | replace: '.html', '.xml' | relative_url }}" download>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>Download raw TEI XML</a>
+      </p>
     </div>
     {%- endfor %}
   </div>
