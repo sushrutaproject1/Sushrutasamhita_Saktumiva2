@@ -1,0 +1,333 @@
+#!/usr/bin/env python3
+"""Make the index files for the website's search page (/search/).
+
+Reads the text files in the folders 0*/ :
+
+  * the published provisional editions (provisional-edition_*.xml, not the
+    _new.xml and _working.xml files they are made from),
+  * the manuscript transcriptions,
+  * the 1938 vulgate,
+
+and writes
+
+  search/index/<sthāna>.json   the texts of one sthāna, passage by passage
+  _data/search.json            list of texts and sthānas, for the search form
+
+Only files with an <?xml-stylesheet?> line are taken, because only those get
+a reading page (see render-html) that a search result can link to. A new
+manuscript file is therefore picked up by itself; its siglum comes from
+<idno type="siglum"> in its header. TEXTS, below, gives the names and order.
+
+Neither output is committed: .github/workflows/pages.yml runs this script at
+every build. To try the search page locally, run it by hand first.
+Needs only Python 3, no extra packages.
+"""
+
+import glob
+import hashlib
+import json
+import os
+import re
+import sys
+import unicodedata
+import xml.etree.ElementTree as ET
+
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+
+TEI = '{http://www.tei-c.org/ns/1.0}'
+XMLID = '{http://www.w3.org/XML/1998/namespace}id'
+LANG = '{http://www.w3.org/XML/1998/namespace}lang'
+
+# id, siglum as shown, name. The id comes from the start of the file name,
+# because two different manuscripts have the siglum L.
+TEXTS = [
+    ('NE',   'NE',   'Provisional edition',                     r'provisional-edition_'),
+    ('K',    'K',    'MS Kathmandu KL 699',                     r'kl_699_'),
+    ('Kb',   'Kb',   'MS Kathmandu KL 699, duplicate folios',   r'kl_699b_'),
+    ('N',    'N',    'MS Kathmandu NAK 1-1079',                 r'nak_1-1079_'),
+    ('H',    'H',    'MS Kathmandu NAK 5-333',                  r'nak_5-333_'),
+    ('J',    'J',    'MS Jodhpur RORI 20060',                   r'j_20060_'),
+    ('L',    'L',    'MS London BL IOLR Taylor 1842',           r'bl_iolr_1842_'),
+    ('LSPS', 'LSPŚ', 'Suśrutapāthaśuddhi of Candraṭa, MS London BL IOLR Taylor 1842', r'lsps_1842_'),
+    ('PUL',  'L (PUL)', 'MS Lahore PUL Woolner 7082',           r'pul_7082_'),
+    ('A',    'A',    'Vulgate: printed edition, Ācārya 1938',   r'\d\d-\w+-vulgate-1938'),
+]
+NOTES = ('notes', 'note', "Editors’ notes to the provisional edition")
+
+STHANAS = {'1': 'Sūtrasthāna', '2': 'Nidānasthāna', '3': 'Śārīrasthāna',
+           '4': 'Cikitsāsthāna', '5': 'Kalpasthāna', '6': 'Uttaratantra'}
+
+# Elements whose content is not part of the text itself
+SKIP = {'note', 'metamark', 'head', 'label', 'fw', 'rdg', 'ref', 'anchor',
+        'milestone', 'space', 'handShift', 'damageSpan', 'caesura'}
+# Inline elements: a line break of the XML file just inside them is layout
+INLINE = {'unclear', 'ex', 'expan', 'abbr', 'add', 'del', 'sic', 'corr', 'orig', 'supplied'}
+BLOCK = {'lg', 'p', 'l', 'ab', 'trailer'}
+LOST = '[…]'
+
+
+def warn(msg):
+    print('::warning::build-search-index: ' + msg, file=sys.stderr)
+
+
+def name(e):
+    return e.tag.replace(TEI, '') if isinstance(e.tag, str) else ''
+
+
+def folio(n):
+    """'143r: 1' -> ('143r', '1'); '559a' -> ('559a', '')"""
+    m = re.match(r'0*(\d+)\s*_?\s*([rvRV])(?![a-z])[^:]*(?::\s*(\d+))?', n)
+    if m:
+        return m.group(1) + m.group(2).lower(), m.group(3) or ''
+    m = re.match(r'0*(\d+[ab]*)(?![\w])', n)
+    return (m.group(1), '') if m else ('', '')
+
+
+class Reader:
+    """Walks through one file, keeping track of the folio (or page) and line."""
+
+    def __init__(self, kind):
+        self.kind = kind             # 'ed', 'ms' or 'vulgate'
+        self.page = self.line = ''
+
+    def where(self):
+        if not self.page or self.kind == 'ed':
+            return ''
+        if self.kind == 'vulgate':
+            return 'p. ' + self.page
+        return 'fol. ' + self.page + (', line ' + self.line if self.line else '')
+
+    def breaks(self, e):
+        n = e.get('n') or ''
+        if name(e) == 'pb':
+            self.page, self.line = folio(n)
+        elif name(e) == 'lb':
+            self.line = n if n.isdigit() else ''
+
+    def text(self, e, corrected):
+        """The text of a passage, and the places where a folio or line begins.
+
+        corrected=True gives the scribe's text after correction (<add>),
+        False the text before correction (<del>).
+        """
+        self.out = []                # pieces of text, and ('at', place) marks
+        self.changed = False
+        self.walk(e, corrected)
+        # Join the pieces, reducing white space as a browser does
+        s, places = '', []
+        for piece in self.out:
+            if isinstance(piece, tuple):
+                places.append([len(s), piece[1]])
+                continue
+            piece = re.sub(r'\s+', ' ', unicodedata.normalize('NFC', piece))
+            if (not s or s.endswith(' ')) and piece.startswith(' '):
+                piece = piece[1:]
+            s += piece
+        # A letter and its combining mark can come from two elements
+        if unicodedata.normalize('NFC', s) != s:
+            s2, p2, last = '', [], 0
+            for off, w in places:
+                s2 = unicodedata.normalize('NFC', s2 + s[last:off])
+                p2.append([len(s2), w])
+                last = off
+            s, places = unicodedata.normalize('NFC', s2 + s[last:]), p2
+        return s.rstrip(), places
+
+    def put(self, t):
+        if t:
+            self.out.append(t)
+
+    def walk(self, e, corrected):
+        n = name(e)
+        kids = list(e)
+        if n in INLINE:
+            self.put(re.sub(r'^\s*\n\s*', '', e.text or '') if (e.text or '').strip() else '')
+        elif n not in ('subst', 'choice', 'app'):
+            self.put(e.text)
+        for i, k in enumerate(kids):
+            self.child(k, kids, i, n, corrected)
+            if n not in ('subst', 'choice', 'app'):
+                self.put(k.tail)
+
+    def child(self, k, kids, i, parent, corrected):
+        n = name(k)
+        if n in ('pb', 'lb'):
+            before = self.where()
+            self.breaks(k)
+            if self.where() != before:
+                self.out.append(('at', self.where()))
+        elif not n or n in SKIP:
+            return
+        elif n == 'g':
+            if k.text and k.get('rend') != 'letter-numeral':
+                self.put(k.text)
+            elif 'anusvara' in (k.get('ref') or ''):
+                self.put('ṃ')
+            elif 'comma' in (k.get('ref') or ''):
+                self.put(',')
+            elif re.search('da[nṇ][dḍ]a', k.get('ref') or ''):
+                self.put('|')
+        elif n == 'gap':
+            if re.match('blank|omitted|damage|faded|missing|torn|illegible', k.get('reason') or '') \
+                    or k.get('unit') in ('line', 'pada', 'pāda', 'syllables'):
+                self.put(LOST)
+        elif n in ('unclear', 'damage') and not ''.join(k.itertext()).strip() and not k.findall(TEI + 'gap'):
+            size = k.get('extent') or k.get('n') or '1'
+            if (size.isdigit() and int(size) > 2) or k.get('reason') in ('torn', 'damaged', 'damage', 'illegible', 'faded'):
+                self.put(LOST)
+        elif n in ('add', 'del'):
+            if ''.join(k.itertext()).strip():
+                self.changed = True
+            if (n == 'add') == corrected:
+                self.walk(k, corrected)
+        elif parent == 'choice':
+            names = [name(c) for c in kids]
+            want = ('orig', 'sic', 'expan') if self.kind == 'ms' else ('corr', 'reg', 'expan')
+            if n in want or not set(want) & set(names) and i == 0:
+                self.walk(k, corrected)
+        elif n == 'abbr' and i + 1 < len(kids) and name(kids[i + 1]) == 'expan' and not (k.tail or '').strip() \
+                and ''.join(kids[i + 1].itertext()).strip().startswith(''.join(k.itertext()).strip()):
+            return                   # the <expan> that follows repeats it
+        elif n == 'trailer' and (k.get(LANG) == 'en' or ''.join(k.itertext()).strip().startswith('[')):
+            return                   # "[cf. 1938 ed. 5.1.4]"
+        else:
+            if n in BLOCK:
+                self.put(' ')
+            self.walk(k, corrected)
+            if n in BLOCK:
+                self.put(' ')
+
+    def passages(self, body):
+        """Yields (id, 0 or 1, text, place, places, text before correction).
+
+        1 marks a piece without an id of its own (mostly colophons), which
+        goes under the id of the passage before it.
+        """
+        last = [None]
+
+        def visit(e):
+            n = name(e)
+            if n in ('pb', 'lb'):
+                self.breaks(e)
+                return
+            pid = e.get(XMLID)
+            is_unit = n in BLOCK and (pid or not any(
+                name(d) in BLOCK and d.get(XMLID) for d in e.iter()))
+            if not is_unit:
+                if n not in SKIP:
+                    for k in e:
+                        yield from visit(k)
+                return
+            english = e.get(LANG) == 'en' or e.get('ana') == 'subheading'
+            page, line = self.page, self.line
+            start = self.where()
+            old, old_places = self.text(e, False)
+            self.page, self.line = page, line
+            new, places = self.text(e, True)
+            changed = self.changed
+            if pid and re.match(r'(S+\.)+\d', pid):
+                last[0] = re.sub(r'^(S+\.)+', 'SS.', pid)
+                if last[0] != pid:
+                    warn(f'slip in an xml:id: "{pid}"')
+            if english or last[0] is None or not re.search(r'\w', new + old):
+                return
+            if n == 'trailer' and new.startswith('['):
+                return
+            # A break before the first letter is where the passage starts
+            while places and not places[0][0]:
+                start = places.pop(0)[1]
+            yield (last[0], 0 if pid else 1, new, start, places,
+                   old if changed and old != new else '')
+
+        yield from visit(body)
+
+
+def natural(pid):
+    return [(0, int(x), '') if x.isdigit() else (1, 0, x) for x in re.findall(r'\d+|[^\d.]+', pid)]
+
+
+def main():
+    files, sthanas = [], {}
+    order = [t[0] for t in TEXTS] + [NOTES[0]]
+    for path in sorted(glob.glob('0*/*.xml')):
+        base = os.path.basename(path)
+        if re.search(r'_(new|working)\.xml$', base):
+            continue
+        with open(path, encoding='utf-8') as f:
+            if '<?xml-stylesheet' not in f.read(2000):
+                print(f'{path}: left out, it has no reading page')
+                continue
+        root = ET.parse(path).getroot()
+        body = root.find(f'{TEI}text/{TEI}body')
+        if body is None:
+            continue
+        known = next((t for t in TEXTS if re.match(t[3], base)), None)
+        if known is None:            # a manuscript not in TEXTS yet
+            idno = root.find(f'.//{TEI}msIdentifier/{TEI}idno[@type="siglum"]')
+            title = root.find(f'.//{TEI}titleStmt/{TEI}title')
+            tid = re.sub(r'\W', '', ''.join(idno.itertext())) if idno is not None else ''
+            if not tid or tid in order:
+                tid = re.sub(r'\W', '', base.split('.')[0])
+            label = ' '.join(''.join(title.itertext()).split()).split(':')[0] if title is not None else base
+            known = (tid, tid, label, re.escape(base))
+            TEXTS.insert(-1, known)
+            order.insert(-2, tid)
+            warn(f'{path} is not in the TEXTS list; shown as "{tid}: {label}"')
+        files.append((order.index(known[0]), known[0], path, root, body))
+
+    def add(sthana, pid, entry):
+        sthanas.setdefault(sthana, {}).setdefault(pid, []).append(entry)
+
+    def link(sthana, tid, path):
+        pages = urls.setdefault(sthana, [])
+        if (tid, path) not in pages:
+            pages.append((tid, path))
+        return pages.index((tid, path))
+
+    urls, count = {}, {}
+    for _, tid, path, root, body in sorted(files, key=lambda f: f[:3]):
+        html = path[:-4] + '.html'
+        kind = 'ed' if tid == 'NE' else 'vulgate' if tid == 'A' else 'ms'
+        for pid, loose, text, start, places, old in Reader(kind).passages(body):
+            s = pid.split('.')[1]
+            entry = [link(s, tid, html), text, start, places, old, loose]
+            while not entry[-1]:
+                entry.pop()
+            add(s, pid, entry)
+            count[tid] = count.get(tid, 0) + 1
+        if tid != 'NE':
+            continue
+        for so in root.iter(TEI + 'standOff'):
+            if not (so.get('type') or '').startswith('notes'):
+                continue
+            pid = (so.get('corresp') or '').split()[0].lstrip('#')
+            for note in so.iter(TEI + 'note'):
+                text = unicodedata.normalize('NFC', ' '.join(''.join(note.itertext()).split()))
+                if text and not re.match(r'SS\.\d\.', pid):
+                    warn(f'{path}: note on "{pid}", which is not a passage; left out')
+                elif text:
+                    s = pid.split('.')[1]
+                    add(s, pid, [link(s, NOTES[0], html), text])
+                    count[NOTES[0]] = count.get(NOTES[0], 0) + 1
+
+    os.makedirs('search/index', exist_ok=True)
+    listing = []
+    for s in sorted(sthanas):
+        passages = sorted(sthanas[s].items(), key=lambda x: natural(x[0]))
+        data = {'pages': urls[s], 'passages': passages}
+        out = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
+        with open(f'search/index/{s}.json', 'w', encoding='utf-8') as f:
+            f.write(out)
+        listing.append({'code': s, 'name': STHANAS.get(s, s),
+                        'v': hashlib.sha1(out.encode()).hexdigest()[:10]})
+        print(f'search/index/{s}.json: {len(passages)} passages, {len(out.encode()) // 1024} KB')
+    texts = [{'id': t[0], 'siglum': t[1], 'name': t[2]} for t in TEXTS + [NOTES] if count.get(t[0])]
+    for t in TEXTS:
+        if not count.get(t[0]):
+            warn(f'no text found for {t[0]} ({t[2]})')
+    with open('_data/search.json', 'w', encoding='utf-8') as f:
+        json.dump({'sthanas': listing, 'texts': texts}, f, ensure_ascii=False, indent=1)
+    print('Passages by text:', ', '.join(f'{k} {v}' for k, v in count.items()))
+
+
+main()

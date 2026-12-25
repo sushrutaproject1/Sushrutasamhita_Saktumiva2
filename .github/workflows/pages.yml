@@ -1,5 +1,5 @@
 # Builds the website: pre-renders the TEI files to HTML with xsltproc
-# (see render-html), then runs the same Jekyll build that GitHub Pages
+# (see render-html), makes the search index (see build-search-index), then runs the same Jekyll build that GitHub Pages
 # used before, and deploys the result.
 #
 # Requires Settings → Pages → Build and deployment → Source: "GitHub Actions".
@@ -35,6 +35,9 @@ jobs:
 
       - name: Pre-render TEI to HTML
         run: ./render-html
+
+      - name: Make the index files for the search page
+        run: ./build-search-index
 
       - uses: actions/configure-pages@v5
 

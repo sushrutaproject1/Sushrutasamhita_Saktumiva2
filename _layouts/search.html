@@ -1,0 +1,63 @@
+---
+layout: default
+---
+{%- comment -%}
+  The search page (search/index.md). The list of texts and sthānas comes from
+  _data/search.json, made by build-search-index; the searching itself is done
+  in the browser by assets/js/search.js.
+{%- endcomment -%}
+<section class="page-hero">
+  <div class="wrap article-wrap">
+    <p class="kicker">{{ site.brand_label }} · {{ site.brand_sub }}</p>
+    <h1>{{ page.title }}</h1>
+  </div>
+</section>
+<article class="wrap article-wrap">
+  <div class="sheet search-page">
+    <p class="search-intro">Search the provisional edition, the manuscript transcriptions and the 1938 vulgate together.
+      Type in roman transliteration (IAST).</p>
+    <form id="search-form" autocomplete="off">
+      <div class="search-row">
+        <input type="search" id="q" name="q" placeholder="e.g. sannipāta" aria-label="Search terms" lang="sa-Latn">
+        <button type="submit">Search</button>
+      </div>
+      <div class="search-options">
+        <fieldset>
+          <legend>Search in</legend>
+          <select id="sthana" aria-label="Sthāna">
+            <option value="">The whole work</option>
+            {%- for s in site.data.search.sthanas %}
+            <option value="{{ s.code }}">{{ s.name }}</option>
+            {%- endfor %}
+          </select>
+        </fieldset>
+        <fieldset>
+          <legend>Match</legend>
+          <label><input type="radio" name="mode" value="plain" checked> Plain text</label>
+          <label><input type="radio" name="mode" value="regex"> Regular expression</label>
+        </fieldset>
+        <fieldset>
+          <legend>Ignore</legend>
+          <label title="sarvva = sarva, saṃjñā = sañjñā, b = v, ś = s"><input type="checkbox" id="spelling" checked> Scribal spelling and word spaces</label>
+          <label><input type="checkbox" id="fold"> Diacritics</label>
+        </fieldset>
+        <fieldset class="search-texts">
+          <legend>Texts <button type="button" id="texts-all">all</button> <button type="button" id="texts-none">none</button></legend>
+          {%- for t in site.data.search.texts %}
+          <label><input type="checkbox" name="text" value="{{ t.id }}" checked>
+            {% if t.id != 'notes' %}<span class="sig">{{ t.siglum }}</span> {% endif %}{{ t.name }}</label>
+          {%- endfor %}
+        </fieldset>
+      </div>
+      <p class="search-hint" id="search-hint"></p>
+    </form>
+    <p id="search-status" class="search-status" role="status" aria-live="polite"></p>
+    <div id="search-results"></div>
+    <noscript><p>The search needs JavaScript.</p></noscript>
+  </div>
+</article>
+<script>
+  window.SEARCH_DATA = {{ site.data.search | jsonify }};
+  window.SEARCH_ROOT = "{{ '/' | relative_url }}";
+</script>
+<script src="{{ '/assets/js/search.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>

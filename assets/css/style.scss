@@ -221,6 +221,51 @@ h1, h2, h3, h4 { font-family: var(--serif); font-weight: 500; line-height: 1.2; 
 .volume-xml a { display: inline-flex; align-items: center; gap: 5px; }
 .volume-xml svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
+/* ---------- Search ---------- */
+.search-page button, .hero-search button { font: inherit; cursor: pointer; }
+.search-page input[type="search"], .hero-search input {
+  flex: 1; min-width: 0; font: inherit; font-size: 18px; padding: 10px 14px;
+  border: 1px solid var(--rule); border-radius: 6px; background: var(--card); color: var(--ink);
+}
+.search-row, .hero-search { display: flex; gap: 8px; }
+.search-row button { background: var(--link); color: #fff; border: 0; border-radius: 6px; padding: 0 22px; font-weight: 600; }
+.search-row button:hover { background: var(--link-hover); }
+.hero-search { max-width: 620px; margin: 26px auto 0; }
+.hero-search button { background: var(--saffron); color: var(--navy); border: 0; border-radius: 6px; padding: 0 20px; font-weight: 600; }
+.search-intro { margin: 0 0 18px; color: var(--muted); }
+.search-options { display: flex; flex-wrap: wrap; gap: 14px 34px; margin-top: 18px; font-size: 15px; }
+.search-options fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.search-options legend { padding: 0; margin-bottom: 4px; font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.search-options label { display: block; padding: 2px 0; }
+.search-options select { font: inherit; padding: 5px 8px; border: 1px solid var(--rule); border-radius: 6px; background: var(--card); color: var(--ink); }
+.search-options legend button { background: none; border: 0; padding: 0 0 0 8px; color: var(--link); text-decoration: underline; letter-spacing: 0; text-transform: none; font-weight: 400; font-size: 13.5px; }
+.search-texts { flex-basis: 100%; }
+.search-texts label { padding-left: 26px; text-indent: -26px; }
+.search-texts .sig { text-indent: 0; }
+@media (min-width: 721px) { .search-texts { columns: 2; column-gap: 34px; } .search-texts label { break-inside: avoid; } }
+.sig {
+  display: inline-block; min-width: 30px; padding: 0 6px; border-radius: 5px; text-align: center;
+  background: var(--tint); color: var(--navy); font-family: var(--serif); font-weight: 500; font-size: 15px;
+}
+.search-hint { min-height: 1.6em; margin: 10px 0 0; font-size: 14.5px; color: var(--muted); }
+.search-status { min-height: 1.6em; margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--rule); font-weight: 600; }
+.search-page h2 { font-size: 27px; margin: 1.2em 0 0.2em; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
+.search-page h3 { font-size: 20px; margin: 1.1em 0 0.3em; }
+.tally { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0 0; padding: 0; font-size: 15px; }
+.passage { margin: 0 0 14px; }
+.passage h4 { margin: 0; font-family: var(--sans); font-size: 15px; font-weight: 600; color: var(--muted); }
+.passage .others { background: none; border: 0; padding: 0 0 0 8px; font-size: 13.5px; font-weight: 400; color: var(--link); }
+.passage .others:hover { text-decoration: underline; }
+.passage ul { list-style: none; margin: 0; padding: 0; }
+.passage li { display: flex; gap: 10px; align-items: baseline; padding: 3px 0; }
+.passage a.sig { flex: none; min-width: 44px; text-decoration: none; }
+.passage a.sig:hover { background: var(--navy); color: #fff; }
+.reading { min-width: 0; font-family: var(--serif); overflow-wrap: anywhere; }
+.reading-note { font-size: 16px; color: var(--muted); }
+.reading mark { background: #FCE3A8; color: inherit; border-radius: 2px; }
+.place { font-family: var(--sans); font-size: 13px; color: var(--muted); white-space: nowrap; }
+#more { background: var(--tint); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 16px; }
+
 /* ---------- Footer ---------- */
 .site-footer { background: #fff; border-top: 1px solid var(--rule); color: var(--muted); font-size: 14px; }
 .footer-grid { display: flex; flex-wrap: wrap; gap: 24px 48px; padding-top: 36px; padding-bottom: 36px; }
