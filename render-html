@@ -65,6 +65,8 @@ render() {
         out="${out/<head>/<head>$'\n'$EDITREDIRECT}"
         # The menu of scripts (Roman, Devanagari, Newa...), see the file.
         out="${out/<\/head>/<script type=\"module\" src=\"$(realpath --relative-to="$dir" .)/assets/js/script-menu.mjs\"></script>$'\n'</head>}"
+        # The English translation, if there is one, see the file.
+        out="${out/<\/head>/<script type=\"module\" src=\"$(realpath --relative-to="$dir" .)/assets/js/translation.mjs\"></script>$'\n'</head>}"
     fi
     # No <!DOCTYPE>: the browser-side XSLT output is in quirks mode too, and
     # the CSS has always been seen that way.
