@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Make the translation files shown by the Translation button of the edition pages.
+
+    ./make-translation-files TRANSLATION_FOLDER 3.2 [3.3 ...]
+    ./make-translation-files TRANSLATION_FOLDER starred
+
+TRANSLATION_FOLDER is the folder with the LaTeX translation, 3.2 is
+Śārīrasthāna 2, and "starred" stands for the chapters starred in
+_data/sthanas.yml. The LaTeX is only read. This writes
+
+  assets/translation/3.2.json     the translation of the chapter
+  assets/translation/index.json   the list of the chapters that are there
+
+THESE FILES ARE PUBLIC once they are committed and pushed, so only the
+chapters asked for are written. To withdraw a chapter, delete its .json file
+and run this script without naming any chapter; it stays in the git history.
+
+Queries in the margin (\\q) and LaTeX comments are left out, and so is the
+red of \\diff. The LaTeX is read by the Saktumiva editor, which must be
+installed for the Python that runs this script.
+"""
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+OUT = ROOT / 'assets' / 'translation'
+
+
+def public(runs):
+    """Runs without the working marks."""
+    out = []
+    for r in runs:
+        if isinstance(r, str) or r[0] in ('fn', 'br'):
+            out.append(r)
+        elif r[0] == 'query':
+            continue
+        elif r[0] in ('diff', 'missing'):
+            out.append(['', public(r[1]), None])
+        else:
+            out.append([r[0], public(r[1]), *r[2:]])
+    return out
+
+
+def blocks(bs):
+    return [{'kind': b['kind'], 'runs': public(b['runs'])} for b in bs]
+
+
+def passage_ids(chapter):
+    """The ids of the passages of this chapter in the published editions."""
+    ids = []
+    for f in sorted(ROOT.glob('0*/provisional-edition_*.xml')):
+        if f.stem.endswith(('_new', '_working')):
+            continue
+        for tag in re.findall(r'<(?:lg|p)\b[^>]*>', f.read_text(encoding='utf-8')):
+            m = re.search(rf'xml:id="(SS\.{re.escape(chapter)}\.[^"]+)"', tag)
+            if m and m[1] not in ids:
+                ids.append(m[1])
+    return ids
+
+
+def make(translation, folder, chapter):
+    ids = passage_ids(chapter)
+    if not ids:
+        sys.exit(f'{chapter}: no passages with this number in the editions.')
+    items, number, passages = [], {}, {}
+    for pid in ids:
+        # one at a time: a translation of several passages is then given with each
+        p = translation.lookup(folder, [pid])['passages'][0]
+        if p['state'] in ('no-file', 'not-in-trial'):
+            sys.exit(f'{chapter}: ' + ('no translation file.' if p['state'] == 'no-file' else
+                                       'the installed Saktumiva editor cannot read this chapter yet.'))
+        if p['state'] != 'ok':
+            continue
+        for it in p['items']:
+            if it['line'] not in number:
+                number[it['line']] = len(items)
+                items.append({'label': it['number'], 'headings': [public(h) for h in it['headings']],
+                              'blocks': blocks(it['blocks']), 'notes': [blocks(n) for n in it['notes']]})
+            passages.setdefault(pid, []).append(number[it['line']])
+    if not passages:
+        print(f'{chapter}: not translated yet, no file made.')
+        return
+    # the number is of use to the reader only where one text translates several passages
+    for n, it in enumerate(items):
+        if sum(n in v for v in passages.values()) < 2:
+            it['label'] = None
+    write(OUT / f'{chapter}.json', {'chapter': chapter, 'passages': passages, 'items': items})
+    print(f'{chapter}: {len(passages)} of {len(ids)} passages have a translation. Without one: '
+          + (', '.join(i for i in ids if i not in passages) or 'none'))
+
+
+def starred():
+    """The chapters starred in _data/sthanas.yml: ['1.1', '1.2', ...]."""
+    out, code = [], None
+    for line in (ROOT / '_data' / 'sthanas.yml').read_text(encoding='utf-8').splitlines():
+        if m := re.match(r'- code: (\d+)', line):
+            code = m[1]
+        elif m := re.match(r'  starred: \[([\d, ]*)\]', line):
+            out += [f'{code}.{a}' for a in re.findall(r'\d+', m[1])]
+    return out
+
+
+def write(path, data):
+    OUT.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('folder', type=Path)
+    ap.add_argument('chapters', nargs='*')
+    args = ap.parse_args()
+    if args.chapters:
+        try:
+            from saktumiva_editor import translation
+        except ImportError:
+            sys.exit('This needs a Saktumiva editor that can read the translation (see --help).')
+        for c in starred() if args.chapters == ['starred'] else args.chapters:
+            if not re.fullmatch(r'[1-6]\.[1-9]\d?', c):
+                sys.exit(f'{c}: write a chapter like this: 3.2')
+            make(translation, args.folder.expanduser(), c)
+    chapters = [f.stem for f in OUT.glob('*.json') if re.fullmatch(r'\d\.\d+', f.stem)]
+    write(OUT / 'index.json', {'chapters': sorted(chapters, key=lambda c: [int(x) for x in c.split('.')])})
+
+
+if __name__ == '__main__':
+    main()
