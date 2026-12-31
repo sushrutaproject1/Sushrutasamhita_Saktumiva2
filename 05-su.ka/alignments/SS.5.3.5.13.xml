@@ -41,17 +41,17 @@
 <witness xml:id="NE" source="provisional-edition_kalpasthana_working.xml">
 <abbr>NE</abbr>
 <expan>The Nepalese Version of the Suśrutasaṃhitā, Kalpasthāna, based on
-                    the Nepalese MSS</expan>
+          the Nepalese MSS</expan>
 <listWit>
 <witness xml:id="NE-Bikaner_RORI_5157" select="#Bikaner_RORI_5157">
 <abbr>NE-Bikaner_RORI_5157</abbr>
 <expan>The Nepalese Version of the Suśrutasaṃhitā, Kalpasthāna, based on
-                    the Nepalese MSS [witness Bikaner_RORI_5157]</expan>
+          the Nepalese MSS [witness Bikaner_RORI_5157]</expan>
 </witness>
 <witness xml:id="NE-PUL_818" select="#PUL_818">
 <abbr>NE-PUL_818</abbr>
 <expan>The Nepalese Version of the Suśrutasaṃhitā, Kalpasthāna, based on
-                    the Nepalese MSS [witness PUL_818]</expan>
+          the Nepalese MSS [witness PUL_818]</expan>
 </witness>
 </listWit>
 </witness>
@@ -105,6 +105,7 @@
 <ab>remove spaces</ab>
         </normalization>
         <ab type="tagfilters">
+<tag subtype="ignore">pc</tag>
 <tag subtype="ignore">head</tag>
 <tag subtype="ignore">label</tag>
 <tag subtype="ignore">note</tag>
@@ -121,7 +122,31 @@
       </editorialDecl>
     </encodingDesc>
     <xenoData>
-      <stemma format="nexml" id="stemma0"><nex:nexml xmlns:nex="http://www.nexml.org/2009" version="0.9"><nex:otus id="otus1"><nex:otu id="otu0" label="A"/><nex:otu id="otu1" label="H"/><nex:otu id="otu2" label="K"/><nex:otu id="otu3" label="NE"/></nex:otus><nex:trees otus="otus1" id="trees1"><nex:tree id="guidetree" label="guidetree" xsi:type="nex:FloatTree" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><nex:node id="3263a5de-6231-49ce-be11-af72c86a206d" root="true"/><nex:node id="1645d62d-25f0-4d5c-bd3e-389177abcb04"/><nex:node id="beb5dd26-1859-41c3-80ed-9133066c7b2f" label="A" otu="otu2"/><nex:node id="cca1eacc-546f-487b-b437-7eb2cd61293c" label="H" otu="otu3"/><nex:node id="9bff7331-a99a-428a-b511-338b03f508b8"/><nex:node id="c64cf25d-b8a5-4734-b91d-bb79cbe99ca5" label="K" otu="otu5"/><nex:node id="a1c14c0c-38aa-4c2f-bc60-f231b89aaa4f" label="NE" otu="otu6"/><nex:edge source="3263a5de-6231-49ce-be11-af72c86a206d" target="1645d62d-25f0-4d5c-bd3e-389177abcb04" id="edge0" length="0"/><nex:edge source="3263a5de-6231-49ce-be11-af72c86a206d" target="9bff7331-a99a-428a-b511-338b03f508b8" id="edge1" length="0"/><nex:edge source="1645d62d-25f0-4d5c-bd3e-389177abcb04" target="beb5dd26-1859-41c3-80ed-9133066c7b2f" id="edge2" length="1"/><nex:edge source="1645d62d-25f0-4d5c-bd3e-389177abcb04" target="cca1eacc-546f-487b-b437-7eb2cd61293c" id="edge3" length="0"/><nex:edge source="9bff7331-a99a-428a-b511-338b03f508b8" target="c64cf25d-b8a5-4734-b91d-bb79cbe99ca5" id="edge4" length="0"/><nex:edge source="9bff7331-a99a-428a-b511-338b03f508b8" target="a1c14c0c-38aa-4c2f-bc60-f231b89aaa4f" id="edge5" length="4.440892098500626e-16"/></nex:tree></nex:trees></nex:nexml></stemma>
+      <stemma format="nexml" id="stemma0"><nex:nexml xmlns:nex="http://www.nexml.org/2009" xmlns:xsi="http://w3.org/2001/XMLSchema-instance" version="0.9">
+  <nex:otus id="otus1">
+    <nex:otu id="otu0" label="A"/>
+    <nex:otu id="otu1" label="H"/>
+    <nex:otu id="otu2" label="K"/>
+    <nex:otu id="otu3" label="NE"/>
+  </nex:otus>
+  <nex:trees otus="otus1" id="trees1">
+    <nex:tree id="guidetree" label="guidetree" xsi:type="nex:FloatTree">
+      <nex:node id="1005" root="true"/>
+      <nex:node id="1006"/>
+      <nex:node id="1008" label="A" otu="otu2"/>
+      <nex:node id="1009" label="H" otu="otu3"/>
+      <nex:node id="1007"/>
+      <nex:node id="1010" label="K" otu="otu5"/>
+      <nex:node id="1011" label="NE" otu="otu6"/>
+      <nex:edge source="1005" target="1006" id="edge0" length="0"/>
+      <nex:edge source="1005" target="1007" id="edge1" length="0"/>
+      <nex:edge source="1006" target="1008" id="edge2" length="0.9999999999999999"/>
+      <nex:edge source="1006" target="1009" id="edge3" length="1.1102230246251565e-16"/>
+      <nex:edge source="1007" target="1010" id="edge4" length="1.1102230246251565e-16"/>
+      <nex:edge source="1007" target="1011" id="edge5" length="1.1102230246251565e-16"/>
+    </nex:tree>
+  </nex:trees>
+</nex:nexml></stemma>
     </xenoData>
   </teiHeader>
 <TEI n="A"><text><cl><w n="0" lemma="kī"> kī</w><w n="1">ṭa</w><w n="2">sa</w><w n="3">rpa</w><w n="4">de</w><w n="5" lemma="hā">hā </w></cl><cl><w n="6">ga</w><w n="7">tā</w><w n="8">sa</w><w n="9" lemma="vaḥ">vaḥ </w></cl><cl><w n="10">śa</w><w n="11">va</w><w n="12">vi</w><w n="13" lemma="ṣāḥ">ṣāḥ;</w></cl></text></TEI><TEI n="H"><text><cl><w n="0" lemma="kī"> kī</w><w n="1">ṭa</w><w n="2">sa</w><w n="3" lemma="rpa">rppa</w><w n="4">de</w><w n="5" lemma="hā">hā </w></cl><cl><w n="6">vya</w><w n="7"/><w n="8">sa</w><w n="9" lemma="vaḥ">vaḥ </w></cl><cl><w n="10">śa</w><w n="11">va</w><w n="12">vi</w><w n="13" lemma="ṣāḥ">ṣāḥ |</w></cl></text></TEI><TEI n="K"><text><cl><w n="0" lemma="kī"> kī</w><w n="1">ṭa</w><w n="2">sa</w><w n="3">rpa</w><w n="4">de</w><w n="5" lemma="hā">hā </w></cl><cl><w n="6">vya</w><w n="7"/><w n="8">sa</w><w n="9" lemma="vaḥ">vaḥ </w></cl><cl><w n="10">śa</w><w n="11">va</w><w n="12">vi</w><w n="13" lemma="ṣā">ṣā |</w></cl></text></TEI><TEI n="NE"><text><cl><w n="0" lemma="kī"> kī</w><w n="1">ṭa</w><w n="2">sa</w><w n="3">rpa</w><w n="4">de</w><w n="5" lemma="hā">hā </w></cl><cl><w n="6">vya</w><w n="7"/><w n="8">sa</w><w n="9" lemma="vaḥ">vaḥ </w></cl><cl><w n="10">śa</w><w n="11">va</w><w n="12">vi</w><w n="13" lemma="ṣāḥ">ṣāḥ | </w></cl></text></TEI></teiCorpus>
